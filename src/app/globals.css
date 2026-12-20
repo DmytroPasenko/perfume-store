@@ -1,26 +1,204 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* ---------------------------------------------------------------------
+   1. Fonts + primitive palette + type scale
+   `inline` is needed because the font values point at variables that
+   next/font sets on <html> (see layout.tsx).
+   --------------------------------------------------------------------- */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Fonts -> classes: font-sans (Montserrat, default body), font-display (Playfair) */
+  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-playfair-display), ui-serif, Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@theme {
+  /* ---- Primitive palette (raw colours, Figma "color/*") ----
+     -> bg-ink-900, text-gold-600, border-sand-200 ... */
+  --color-ink-0: #ffffff;
+  --color-ink-50: #faf8f4;
+  --color-ink-100: #f2eee8;
+  --color-ink-200: #e3ded6;
+  --color-ink-300: #c4beb5;
+  --color-ink-400: #9a938a;
+  --color-ink-500: #6e675e;
+  --color-ink-600: #4a453e;
+  --color-ink-700: #2e2a25;
+  --color-ink-800: #1f1c18;
+  --color-ink-900: #14120f;
+
+  --color-sand-50: #fbf8f4;
+  --color-sand-100: #f5efe8;
+  --color-sand-200: #ebe1d5;
+  --color-sand-300: #dccbb6;
+  --color-sand-400: #c7ad8d;
+  --color-sand-500: #a8875f;
+
+  --color-gold-300: #e2cc9b;
+  --color-gold-500: #b08d57;
+  --color-gold-600: #8f6f3f;
+  --color-gold-700: #6b522c;
+
+  --color-mint-50: #f2faf9;
+  --color-mint-200: #dcf0ee;
+  --color-mint-500: #5a9e96;
+
+  --color-rose-50: #f9ecef;
+  --color-rose-500: #b4475f;
+
+  /* ---- Shadows (override Tailwind's grey defaults with soft ink-tinted ones) ----
+     -> shadow-sm, shadow-md, shadow-lg */
+  --shadow-sm: 0 1px 3px 0 rgb(20 18 15 / 0.06);
+  --shadow-md: 0 6px 16px 0 rgb(20 18 15 / 0.08);
+  --shadow-lg: 0 16px 40px 0 rgb(20 18 15 / 0.14);
+
+  /* ---- Type scale (Figma text styles) ----
+     Only the styles Tailwind has no class for. One class sets size +
+     line-height (+ tracking/weight where the style has it):
+     text-display, text-h1, text-h2, text-h3, text-button, text-overline,
+     text-price-lg. Font family is separate: <h1 class="font-display text-h1">.
+
+     The other Figma styles are Tailwind's default sizes (same size and
+     line-height), plus a weight where Figma has one:
+       H4        20/28 SemiBold -> text-xl font-semibold
+       H5        16/24 SemiBold -> text-base font-semibold
+       Body L    18/28          -> text-lg
+       Body      16/24          -> text-base (Strong: + font-semibold)
+       Body S    14/20          -> text-sm   (Strong: + font-semibold)
+       Caption   12/16          -> text-xs
+       Price     16/24 SemiBold -> text-base font-semibold
+     Adding or renaming a size? Update FONT_SIZES in src/lib/cn.ts too,
+     or cn() will treat the new class as a colour and drop it. */
+  --text-display: 4.5rem; /* 72 / 80, Playfair Regular, -1% */
+  --text-display--line-height: 5rem;
+  --text-display--letter-spacing: -0.01em;
+  --text-display--font-weight: 400;
+
+  --text-h1: 3.5rem; /* 56 / 64, Playfair Regular, -0.5% */
+  --text-h1--line-height: 4rem;
+  --text-h1--letter-spacing: -0.005em;
+  --text-h1--font-weight: 400;
+
+  --text-h2: 2.5rem; /* 40 / 48, Playfair Regular */
+  --text-h2--line-height: 3rem;
+  --text-h2--font-weight: 400;
+
+  --text-h3: 1.75rem; /* 28 / 36, Playfair Medium */
+  --text-h3--line-height: 2.25rem;
+  --text-h3--font-weight: 500;
+
+  --text-button: 0.8125rem; /* 13 / 20, SemiBold, +8%, UPPERCASE (add `uppercase`) */
+  --text-button--line-height: 1.25rem;
+  --text-button--letter-spacing: 0.08em;
+  --text-button--font-weight: 600;
+
+  --text-overline: 0.75rem; /* 12 / 16, SemiBold, +16%, UPPERCASE (add `uppercase`) */
+  --text-overline--line-height: 1rem;
+  --text-overline--letter-spacing: 0.16em;
+  --text-overline--font-weight: 600;
+
+  --text-price-lg: 2rem; /* 32 / 40, Playfair Medium */
+  --text-price-lg--line-height: 2.5rem;
+  --text-price-lg--font-weight: 500;
+}
+
+/* ---------------------------------------------------------------------
+   2. Semantic tokens (Figma "Tokens" collection, Light mode only for now;
+   Dark values are in Figma and in the saved proposal file)
+   Plain CSS variables that switch per theme...
+   --------------------------------------------------------------------- */
+:root {
+  --bg-page: var(--color-ink-50);
+  --bg-surface: var(--color-ink-0);
+  --bg-subtle: var(--color-sand-100);
+  --bg-muted: var(--color-ink-100);
+  --bg-brand: var(--color-ink-900);
+  --bg-brand-hover: var(--color-ink-700);
+  --bg-accent: var(--color-sand-200);
+  --bg-highlight: var(--color-gold-500);
+  --bg-highlight-hover: var(--color-gold-600);
+  --bg-inverse: var(--color-ink-900);
+  --bg-sale: var(--color-rose-50);
+
+  --text-primary: var(--color-ink-900);
+  --text-secondary: var(--color-ink-600);
+  --text-muted: var(--color-ink-500);
+  --text-brand: var(--color-gold-600);
+  --text-on-brand: var(--color-ink-0);
+  --text-inverse: var(--color-ink-0);
+  --text-sale: var(--color-rose-500);
+
+  --icon-primary: var(--color-ink-900);
+  --icon-on-brand: var(--color-ink-0);
+  --icon-gold: var(--color-gold-500);
+  --icon-disabled: var(--color-ink-400);
+
+  --border-default: var(--color-ink-200);
+  --border-strong: var(--color-ink-400);
+  --border-brand: var(--color-ink-900);
+
+  /* Status colours are raw hex on purpose: as primitives named green/red/
+     amber/blue they would override only some shades of Tailwind's palettes. */
+  --status-success: #2e7d32;
+  --status-success-bg: #e8f5e9;
+  --status-error: #c62828;
+  --status-error-bg: #fdecea;
+  --status-warning: #b26a00;
+  --status-warning-bg: #fff4e5;
+  --status-info: #1565c0;
+  --status-info-bg: #e3f2fd;
+}
+
+/* ...then exposed to Tailwind as colours, named by role (option C).
+   Any colour works with any utility, so the names say where it belongs:
+   bg-*  -> backgrounds, fg-* -> text, line-* -> borders, icon-* -> icons. */
+@theme inline {
+  /* Backgrounds -> bg-page, bg-surface, bg-brand ... */
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-muted: var(--bg-muted);
+  --color-brand: var(--bg-brand);
+  --color-brand-hover: var(--bg-brand-hover);
+  --color-accent: var(--bg-accent);
+  --color-highlight: var(--bg-highlight);
+  --color-highlight-hover: var(--bg-highlight-hover);
+  --color-inverse: var(--bg-inverse);
+  --color-sale: var(--bg-sale);
+
+  /* Text ("fg" = foreground) -> text-fg, text-fg-muted ... */
+  --color-fg: var(--text-primary);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-muted: var(--text-muted);
+  --color-fg-brand: var(--text-brand);
+  --color-fg-on-brand: var(--text-on-brand);
+  --color-fg-inverse: var(--text-inverse);
+  --color-fg-sale: var(--text-sale);
+
+  /* Icons -> text-icon, text-icon-gold (icons usually use currentColor) */
+  --color-icon: var(--icon-primary);
+  --color-icon-on-brand: var(--icon-on-brand);
+  --color-icon-gold: var(--icon-gold);
+  --color-icon-disabled: var(--icon-disabled);
+
+  /* Borders -> border-line, border-line-strong, border-line-brand */
+  --color-line: var(--border-default);
+  --color-line-strong: var(--border-strong);
+  --color-line-brand: var(--border-brand);
+
+  /* Status -> text-success + bg-success-subtle, etc. */
+  --color-success: var(--status-success);
+  --color-success-subtle: var(--status-success-bg);
+  --color-error: var(--status-error);
+  --color-error-subtle: var(--status-error-bg);
+  --color-warning: var(--status-warning);
+  --color-warning-subtle: var(--status-warning-bg);
+  --color-info: var(--status-info);
+  --color-info-subtle: var(--status-info-bg);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-line-brand);
+    outline-offset: 2px;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }
